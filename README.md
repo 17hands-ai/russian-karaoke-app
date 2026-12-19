@@ -18,6 +18,26 @@ Guests search the catalog by song or singer (Russian, Ukrainian or Latin letters
 
 Keep the app on `www.russiankaraoke.app`. Saved lists and home-screen icons are tied to that exact address, so moving it would make guests' lists look empty. The storage key `spoyka.v1` in `index.html` is an internal leftover from a working name; renaming it would also wipe saved lists.
 
+## Analytics (Umami)
+
+Umami Cloud, same account as 17hands.ai and russiankaraoke.com, as its own website. Cookieless, and the script only counts on `russiankaraoke.app` / `www.russiankaraoke.app`. Guest names, search text and saved lists are never sent: events carry only the song's catalog № where relevant.
+
+| Event | Properties | When |
+|---|---|---|
+| `app-open` | `mode` (home-screen/browser) | Every visit — shows how many guests installed it |
+| `guest-joined` | | Guest enters a name |
+| `song-favorite` | `no` | Song saved to favorites |
+| `song-add-tonight` | `no` | Song added to tonight's list |
+| `surprise-me` | `no` | Random favorite added to tonight |
+| `song-sung` | `no` | Song marked as sung |
+| `show-host` | `no` | "Show the host" card opened |
+| `tab-view` | `tab` | Bottom tab tapped |
+| `language-switch` | `lang` | Interface language changed |
+| `tour-complete` / `tour-skip` | `step` | First-visit walkthrough |
+| `install-click` | | Android install button |
+
+Visitors coming from russiankaraoke.com arrive with `utm_source=russiankaraoke.com` and `utm_content=hero|songs`.
+
 ## Deploy
 
 Static site. On Vercel: import this repo, framework preset "Other", no build command, output directory left as the root.

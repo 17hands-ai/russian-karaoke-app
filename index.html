@@ -8,6 +8,8 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Umami analytics (cookieless). Only counts on the live domains. No names or search text are sent. -->
+<script defer src="https://cloud.umami.is/script.js" data-website-id="c2adbda5-b14d-4c3b-b836-15c7c6f7fb33" data-domains="www.russiankaraoke.app,russiankaraoke.app"></script>
 <meta name="theme-color" content="#0B0B0F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -536,10 +538,13 @@ let toastT;function toast(m){const e=$("toast");e.textContent=m;e.classList.add(
 function empty(a,b){const d=el("li","empty");d.append(el("b",null,a),document.createTextNode(b));return d}
 
 /* ---------- ACTIONS ---------- */
-function toggleFav(id){const i=S.favs.indexOf(id);if(i<0){S.favs.unshift(id);toast(t("faved"))}else{S.favs.splice(i,1);toast(t("unfaved"))}save();render()}
-function toggleQueue(id){const i=S.queue.indexOf(id);if(i<0){S.queue.push(id);toast(t("added"))}else{S.queue.splice(i,1);toast(t("removed"))}save();render()}
+/* Analytics: event name + song catalog № only. Never send names, search text or lists. */
+function track(n,d){try{window.umami&&umami.track(n,d)}catch(e){}}
+const songNo=id=>{const s=BY_ID.get(id);return s?String(s.bk||s.no):""};
+function toggleFav(id){const i=S.favs.indexOf(id);if(i<0){S.favs.unshift(id);toast(t("faved"));track("song-favorite",{no:songNo(id)})}else{S.favs.splice(i,1);toast(t("unfaved"))}save();render()}
+function toggleQueue(id){const i=S.queue.indexOf(id);if(i<0){S.queue.push(id);toast(t("added"));track("song-add-tonight",{no:songNo(id)})}else{S.queue.splice(i,1);toast(t("removed"))}save();render()}
 function move(i,d){const j=i+d;if(j<0||j>=S.queue.length)return;[S.queue[i],S.queue[j]]=[S.queue[j],S.queue[i]];save();render()}
-function sang(id){S.queue=S.queue.filter(x=>x!==id);const r=S.sung[id]||{n:0};S.sung[id]={n:r.n+1,last:Date.now()};save();toast(t("sang"));render()}
+function sang(id){track("song-sung",{no:songNo(id)});S.queue=S.queue.filter(x=>x!==id);const r=S.sung[id]||{n:0};S.sung[id]={n:r.n+1,last:Date.now()};save();toast(t("sang"));render()}
 function forget(id){delete S.sung[id];save();render()}
 
 /* ---------- ROWS ---------- */
@@ -619,7 +624,7 @@ function show(){
   document.querySelectorAll("nav button").forEach(b=>b.dataset.tab===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   $("main").scrollTop=0;
 }
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.tab;show()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.tab;show();track("tab-view",{tab:b.dataset.tab})});
 addEventListener("hashchange",show);
 
 /* ---------- EVENTS ---------- */
@@ -629,16 +634,16 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{view.lang=b.d
   document.querySelectorAll("[data-lang]").forEach(x=>x.setAttribute("aria-pressed",x===b));renderSongs()});
 $("more").onclick=()=>{view.limit+=40;renderSongs()};
 $("hello").onsubmit=e=>{e.preventDefault();const n=$("name-in").value.trim();if(!n){$("name-in").focus();return}
-  S.name=n;save();render();toast(t("hi")(n))};
+  S.name=n;save();render();toast(t("hi")(n));track("guest-joined")};
 $("rename").onclick=()=>{$("rename-form").hidden=false;$("rename-in").value=S.name;$("rename-in").focus()};
 $("rename-form").onsubmit=e=>{e.preventDefault();S.name=$("rename-in").value.trim();save();$("rename-form").hidden=true;render()};
-function setLang(l){S.ui=l;save();applyText();render();if(!$("tour").hidden)tourShow()}
+function setLang(l){S.ui=l;save();applyText();render();if(!$("tour").hidden)tourShow();track("language-switch",{lang:l})}
 document.querySelectorAll("[data-ui]").forEach(b=>b.onclick=()=>setLang(b.dataset.ui));
 $("surprise").onclick=()=>{const pool=S.favs.filter(id=>BY_ID.has(id)&&!S.queue.includes(id));
   if(!pool.length){toast(t("already"));return}
-  const id=pool[Math.floor(Math.random()*pool.length)];S.queue.push(id);save();render();toast(BY_ID.get(id).title+" · "+t("added"))};
+  const id=pool[Math.floor(Math.random()*pool.length)];S.queue.push(id);save();render();track("surprise-me",{no:songNo(id)});toast(BY_ID.get(id).title+" · "+t("added"))};
 $("show-host").onclick=()=>{const s=BY_ID.get(S.queue[0]);if(!s)return;
-  $("h-n").textContent="№ "+(s.bk||s.no)+(s.bk?" · "+t("bk"):"");$("h-t").textContent=s.title;$("h-a").textContent=s.artist;$("h-s").textContent=t("singer")+": "+(S.name||t("guest"));$("host").hidden=false};
+  $("h-n").textContent="№ "+(s.bk||s.no)+(s.bk?" · "+t("bk"):"");$("h-t").textContent=s.title;$("h-a").textContent=s.artist;$("h-s").textContent=t("singer")+": "+(S.name||t("guest"));$("host").hidden=false;track("show-host",{no:String(s.bk||s.no)})};
 $("host-close").onclick=()=>{$("host").hidden=true};
 
 
@@ -683,11 +688,12 @@ const TOUR_IC=[
 function demo(cls,d){const b=el("span","ib "+cls);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';return b}
 /* add-to-home-screen help: hidden once the app already runs from the home screen */
 const STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+addEventListener("load",()=>track("app-open",{mode:STANDALONE?"home-screen":"browser"}));
 const PLAT=/iphone|ipad|ipod/i.test(navigator.userAgent)?"ios":/android/i.test(navigator.userAgent)?"and":"";
 $("inst").hidden=STANDALONE;$("inst-ios").hidden=PLAT==="and";$("inst-and").hidden=PLAT==="ios";
 let installEvt=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("inst-btn").hidden=false});
-$("inst-btn").onclick=()=>{if(installEvt){installEvt.prompt();installEvt=null;$("inst-btn").hidden=true}};
+$("inst-btn").onclick=()=>{if(installEvt){track("install-click");installEvt.prompt();installEvt=null;$("inst-btn").hidden=true}};
 const tourSteps=()=>{const st=[...t("tour")];
   if(!STANDALONE)st.push([t("instT"),(PLAT==="ios"?t("instIos"):PLAT==="and"?t("instAnd"):t("instIos")+" "+t("instAnd"))+" "+t("instNote")]);
   return st};
@@ -699,7 +705,7 @@ function tourShow(){
   $("tour-next").textContent=t(tourI===steps.length-1?"go":"next");
 }
 function tourOpen(){tourI=0;tourShow();$("tour").hidden=false;$("tour-next").focus()}
-function tourClose(){$("tour").hidden=true;S.tour=1;save()}
+function tourClose(){track(tourI>=tourSteps().length-1?"tour-complete":"tour-skip",{step:tourI+1});$("tour").hidden=true;S.tour=1;save()}
 $("tour-next").onclick=()=>{if(tourI<tourSteps().length-1){tourI++;tourShow()}else tourClose()};
 $("tour-skip").onclick=tourClose;
 $("how").onclick=()=>{location.hash="songs";show();tourOpen()};

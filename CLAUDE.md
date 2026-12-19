@@ -13,4 +13,5 @@ The brand source of truth lives in the landing-page repo `17hands-ai/russiankara
 ## Rules
 - Every UI string in English, Russian and Ukrainian.
 - Don't rename the storage key `spoyka.v1` or move the app off `www.russiankaraoke.app` — guests' saved lists would vanish.
+- Analytics: use `track(name, props)` for new user actions and add them to the README's Analytics table. Never send guest names, search text or lists — only song catalog numbers.
 - Dark theme only.
